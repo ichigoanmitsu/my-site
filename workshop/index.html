@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桌宠工坊</title>
+<style>
+:root{--bg:#f4effb;--panel:#fff;--ink:#2b2142;--mute:#6f6488;--acc:#9a4fc4;--accInk:#fff;--soft:#efe3fa;--line:#dfd3ee;--ok:#2f8f72;--warn:#b4531f}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1530;--panel:#271e3f;--ink:#f1eaff;--mute:#b3a6cf;--acc:#c58ff0;--accInk:#1c1530;--soft:#352a52;--line:#41355f;--ok:#6fd1b1;--warn:#f0a572}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+a{color:var(--acc)}
+header,main{max-width:1080px;margin:0 auto;padding:0 20px}
+header{padding-top:28px;padding-bottom:8px}
+h1{font-size:2rem;margin:.2em 0 .1em;letter-spacing:.04em}
+h2{font-size:1.1rem;margin:0 0 .6em}
+.lead{color:var(--mute);margin:0;max-width:34em}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding-bottom:60px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:1fr}.side{position:static!important}}
+section.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;margin-top:16px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.slot{border:1.5px dashed var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--bg);min-height:210px}
+.slot.drag{border-color:var(--acc);background:var(--soft)}
+.slot.off{opacity:.45}
+.slot b{font-size:.92rem}
+.slot small{color:var(--mute);line-height:1.4}
+.thumb{height:96px;border-radius:6px;background:repeating-conic-gradient(var(--soft) 0 25%,transparent 0 50%) 0 0/14px 14px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.thumb img{max-width:100%;max-height:100%}
+.row{display:flex;gap:6px;margin-top:auto}
+button,.btn{font:inherit;font-size:.88rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.main{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600;padding:9px 16px;font-size:1rem}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.checks{display:grid;gap:8px}
+.checks label{display:flex;gap:8px;align-items:flex-start}
+.fixed{color:var(--mute);font-size:.9rem;margin:0 0 .8em}
+input[type=text],textarea,select{width:100%;font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{min-height:150px;resize:vertical;line-height:1.5}
+.field{margin-top:12px}.field>span{display:block;font-size:.9rem;color:var(--mute);margin-bottom:4px}
+#msg{min-height:1.4em;font-size:.9rem;margin:8px 0 0}
+#msg.err{color:var(--warn)}#msg.ok{color:var(--ok)}
+.side{position:sticky;top:16px}
+.stage{position:relative;height:340px;overflow:hidden;border-radius:12px;background:linear-gradient(var(--soft),var(--bg));border:1px solid var(--line)}
+.stage .floor{position:absolute;left:0;right:0;bottom:0;height:26px;background:var(--line);opacity:.55}
+#walker{position:absolute;bottom:20px;left:50px;width:200px;display:flex;flex-direction:column;align-items:center}
+#walker .tip{min-height:34px;display:flex;align-items:flex-end;margin-bottom:6px}
+.bubble{max-width:190px;background:var(--panel);border:1.5px solid var(--acc);border-radius:12px;padding:3px 10px;font-size:.85rem;line-height:1.4;text-align:center}
+#pet{position:relative;transform-origin:50% 100%;animation:breathe 3.2s ease-in-out infinite}
+#pet img{display:block;height:250px;width:auto}
+#pet img.flip{transform:scaleX(-1)}
+#pet.hit{animation:hit .35s}#pet.sway{animation:sway .7s ease-in-out infinite}#pet.jump{animation:jump .5s 2}#pet.bob{animation:bob .26s infinite}
+#badge{position:absolute;right:-6px;top:6px;width:32px;height:32px;border-radius:50%;background:#e8457a;color:#fff;font-weight:800;font-size:20px;line-height:32px;text-align:center;display:none}
+@keyframes breathe{50%{transform:scaleY(1.018)}}
+@keyframes hit{30%{transform:scale(.9,.88)}60%{transform:scale(1.03)}}
+@keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes jump{40%{transform:translateY(-22px)}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.hint{font-size:.85rem;color:var(--mute);margin:10px 0 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media(prefers-reduced-motion:reduce){#pet{animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <p style="margin:0"><a href="../">← 回主页</a></p>
+  <h1>桌宠工坊</h1>
+  <p class="lead">上传你画好的角色图，选好想要的功能，下载自己的桌宠皮肤包。图片只在你的浏览器里处理，不会上传到任何服务器。</p>
+</header>
+<main>
+<div>
+  <section class="box">
+    <h2>1. 上传素材</h2>
+    <p class="fixed">只有「待机」是必填的。没上传的素材，桌宠会用右侧预览里演示的备用效果。素材最好是透明背景的 PNG，每张的画布大小一致、角色位置对齐。画布大小不同时，会自动按脚底对齐。</p>
+    <div class="slots" id="slots"></div>
+    <div class="acts"><button id="sample">用示例素材试试</button><button id="clear">全部清空</button></div>
+    <p id="msg"></p>
+  </section>
+  <section class="box">
+    <h2>2. 选功能</h2>
+    <p class="fixed">一直都有：放置、拖动、点击互动、待机呼吸、调大小、开机启动、编辑台词。</p>
+    <div class="checks" id="feats"></div>
+    <div class="field"><span>素材里的角色朝哪边</span>
+      <select id="faces"><option value="left">朝左（往右走时翻转）</option><option value="right">朝右（往左走时翻转）</option></select></div>
+  </section>
+  <section class="box">
+    <h2>3. 写台词</h2>
+    <p class="fixed">一行一句。[戳一下] 是点击时说的，[常驻] 是一直挂在头上的话，写好几句会轮流显示。哪个分组留空，就不说那种话。</p>
+    <textarea id="lines" spellcheck="false">
+# 一行一句话，以 # 开头的是注释。
+# 分组：[戳一下] [连续戳] [生气] [拖动后] [常驻]
+[戳一下]
+在呢
+[连续戳]
+
+[生气]
+
+[拖动后]
+
+[常驻]
+我的桌宠
+</textarea>
+  </section>
+  <section class="box">
+    <h2>4. 下载</h2>
+    <div class="field" style="margin-top:0"><span>桌宠的名字</span><input type="text" id="name" value="我的桌宠" maxlength="30"></div>
+    <p style="margin:14px 0 0"><button class="main" id="dl" disabled>下载皮肤包</button></p>
+    <p class="hint">皮肤包是一个 zip，里面有处理好的图片、台词和一个 pet.json。桌宠程序里的「导入皮肤」功能还在开发中。</p>
+  </section>
+</div>
+<aside class="side">
+  <section class="box" style="margin-top:16px">
+    <h2>预览</h2>
+    <div class="stage" id="stage">
+      <div class="floor"></div>
+      <div id="walker"><div class="tip"><div class="bubble" id="bubble" hidden></div></div>
+        <div id="pet"><img id="petimg" alt="桌宠预览" hidden><span id="badge">!</span></div></div>
+    </div>
+    <div class="acts">
+      <button data-a="poke">戳一下</button><button data-a="lift">拎起来</button>
+      <button data-a="walk">走两步</button><button data-a="alert">新消息</button>
+    </div>
+    <p class="hint" id="empty">上传「待机」图后，这里会出现你的桌宠。</p>
+  </section>
+</aside>
+</main>
+<script src="../vendor/jszip.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const SLOTS=[
+ {id:'idle',name:'待机（睁眼）',hint:'必填。站着的样子'},
+ {id:'blink',name:'眨眼（闭眼）',feat:'blink',hint:'没有就不眨眼'},
+ {id:'walk1',name:'走路 第 1 帧',feat:'walk',hint:'没有就原图一颠一颠'},
+ {id:'walk2',name:'走路 第 2 帧',feat:'walk',hint:'两帧交替走路'},
+ {id:'click',name:'被戳的表情',feat:'click',hint:'没有就缩一下、抖一下'},
+ {id:'lift',name:'被拎起来',feat:'lift',hint:'没有就待机图左右晃'},
+ {id:'alert',name:'新消息提醒',feat:'notify',hint:'没有就跳一跳，加个“!”'}
+];
+const FEATS=[
+ ['blink','眨眼','需要闭眼图'],['walk','自己走来走去','需要 2 帧走路图'],['click','被戳时换表情','需要表情图'],
+ ['lift','被拎起来时换图','需要拎起来的图'],['notify','新消息提醒','其他软件任务栏闪烁时冒“!”，Windows 专用'],['sticky','头上常驻文字','内容在「写台词」的 [常驻] 里写']
+];
+const st={imgs:{},urls:{},blobs:{},size:null};
+const on=k=>{const e=$('#f_'+k);return !!(e&&e.checked)};
+function msg(t,c){const m=$('#msg');m.textContent=t||'';m.className=c||''}
+
+/* 界面：素材位和功能开关 */
+FEATS.forEach(([k,n,d])=>{const l=document.createElement('label');l.innerHTML=`<input type="checkbox" id="f_${k}" ${k==='notify'?'':'checked'}><span><b>${n}</b><br><small style="color:var(--mute)">${d}</small></span>`;$('#feats').append(l)});
+SLOTS.forEach(s=>{
+ const d=document.createElement('div');d.className='slot';d.id='s_'+s.id;
+ d.innerHTML=`<b>${s.name}</b><div class="thumb"></div><small>${s.hint}</small><div class="row"><button>选择图片</button><button data-x hidden>清除</button></div><input type="file" accept="image/png,image/webp,image/gif,image/jpeg" hidden>`;
+ const inp=d.querySelector('input'),[pick,x]=d.querySelectorAll('button');
+ pick.onclick=()=>inp.click();inp.onchange=()=>{if(inp.files[0])load(s.id,inp.files[0]);inp.value=''};
+ x.onclick=()=>{delete st.imgs[s.id];rebuild()};
+ d.ondragover=e=>{e.preventDefault();d.classList.add('drag')};d.ondragleave=()=>d.classList.remove('drag');
+ d.ondrop=e=>{e.preventDefault();d.classList.remove('drag');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))load(s.id,f)};
+ $('#slots').append(d);
+});
+document.querySelectorAll('#feats input').forEach(i=>i.onchange=()=>{refresh();scheduleBlink()});
+
+function load(id,src){
+ const im=new Image();const isFile=typeof src!=='string';
+ im.onload=()=>{st.imgs[id]=im;rebuild()};
+ im.onerror=()=>msg('这张图读取失败了，请换一张 PNG 或 WebP 试试。','err');
+ im.src=isFile?URL.createObjectURL(src):src;
+}
+
+/* 自动处理：脚底对齐 → 取所有图并集裁剪 → 缩放到高 420 */
+function rebuild(){
+ st.urls={};st.blobs={};st.size=null;
+ const ids=Object.keys(st.imgs);
+ if(ids.length){
+  let W=0,H=0;ids.forEach(i=>{W=Math.max(W,st.imgs[i].naturalWidth);H=Math.max(H,st.imgs[i].naturalHeight)});
+  const same=ids.every(i=>st.imgs[i].naturalWidth===W&&st.imgs[i].naturalHeight===H);
+  let x0=W,y0=H,x1=-1,y1=-1;const cv={};
+  try{
+   ids.forEach(i=>{const im=st.imgs[i],c=document.createElement('canvas');c.width=W;c.height=H;
+    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,(W-im.naturalWidth)>>1,H-im.naturalHeight);
+    const d=g.getImageData(0,0,W,H).data;
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    cv[i]=c});
+  }catch(e){msg('浏览器不允许读取这张图的像素。直接双击打开本地网页时，示例素材会这样；上传自己的图或部署到网站后就正常了。','err');ids.forEach(i=>delete st.imgs[i]);refresh();return}
+  if(x1<0){msg('图片是全透明的，请检查素材。','err')}
+  else{
+   x0=Math.max(0,x0-10);y0=Math.max(0,y0-10);x1=Math.min(W-1,x1+10);y1=Math.min(H-1,y1+10);
+   const cw=x1-x0+1,ch=y1-y0+1,s=420/ch,ow=Math.round(cw*s),oh=420;
+   st.size={w:ow,h:oh};
+   ids.forEach(i=>{const o=document.createElement('canvas');o.width=ow;o.height=oh;const g=o.getContext('2d');g.imageSmoothingQuality='high';
+    g.drawImage(cv[i],x0,y0,cw,ch,0,0,ow,oh);st.urls[i]=o.toDataURL('image/png');st.blobs[i]=o});
+   msg(same?`已自动裁剪对齐，输出尺寸 ${ow}×${oh}。`:'这些图的画布大小不一样，已按脚底对齐。如果位置不对，请先在绘画软件里统一画布大小。',same?'ok':'err');
+  }
+ }
+ refresh();
+}
+
+function refresh(){
+ SLOTS.forEach(s=>{
+  const d=$('#s_'+s.id),has=!!st.imgs[s.id];
+  d.querySelector('.thumb').innerHTML=has?`<img alt="" src="${st.urls[s.id]||st.imgs[s.id].src}">`:'<small>拖到这里</small>';
+  d.querySelector('[data-x]').hidden=!has;d.classList.toggle('off',!!s.feat&&!on(s.feat));
+ });
+ const ok=!!st.urls.idle;$('#dl').disabled=!ok;$('#empty').hidden=ok;
+ document.querySelectorAll('[data-a]').forEach(b=>b.disabled=!ok||(b.dataset.a==='alert'&&!on('notify')));
+ $('#petimg').hidden=!ok;if(ok)show('idle');
+ $('#petimg').classList.toggle('flip',false);setSticky();
+}
+
+/* 台词解析 */
+function lines(){
+ const g={},keys={'戳一下':'poke','连续戳':'multi','生气':'angry','拖动后':'drop','常驻':'sticky'};let cur=null;
+ $('#lines').value.split(/\r?\n/).forEach(r=>{r=r.trim();if(!r||r[0]==='#')return;
+  const m=r.match(/^[\[【](.+?)[\]】]$/);if(m){cur=keys[m[1].trim()]||null;if(cur&&!g[cur])g[cur]=[];return}
+  if(cur)g[cur].push(r)});
+ return g;
+}
+const pick=a=>a&&a.length?a[Math.floor(Math.random()*a.length)]:'';
+
+/* 预览 */
+let busy=false,tmr=null,stickyI=0,stickyT=null;
+const pet=$('#pet'),img=$('#petimg'),walker=$('#walker'),bub=$('#bubble');
+function show(id){img.src=st.urls[id]||st.urls.idle}
+function anim(c,ms){pet.className='';void pet.offsetWidth;pet.classList.add(c);return new Promise(r=>setTimeout(()=>{pet.className='';r()},ms))}
+function say(t,ms){clearTimeout(tmr);if(!t)return;bub.textContent=t;bub.hidden=false;tmr=setTimeout(setSticky,ms||Math.min(4000,1400+t.length*120))}
+function setSticky(){
+ clearInterval(stickyT);const a=lines().sticky||[];
+ if(!on('sticky')||!a.length){bub.hidden=true;return}
+ const f=()=>{bub.textContent=a[stickyI++%a.length];bub.hidden=false};f();
+ if(a.length>1)stickyT=setInterval(()=>{if(!busy)f()},8000);
+}
+async function doAct(a){
+ if(busy||!st.urls.idle)return;busy=true;
+ if(a==='poke'){say(pick(lines().poke));if(on('click')&&st.urls.click){show('click');await anim('hit',400);show('idle')}else await anim('hit',400)}
+ if(a==='lift'){if(on('lift')&&st.urls.lift)show('lift');else if(st.urls.blink)show('blink');pet.className='sway';await new Promise(r=>setTimeout(r,1500));pet.className='';show('idle');say(pick(lines().drop))}
+ if(a==='alert'){
+  clearTimeout(tmr);bub.textContent='「某个软件」有新消息';bub.hidden=false;
+  if(st.urls.alert)show('alert');else $('#badge').style.display='block';
+  await anim('jump',1000);await new Promise(r=>setTimeout(r,1200));$('#badge').style.display='none';show('idle');setSticky();
+ }
+ if(a==='walk'){
+  let fr=on('walk')?['walk1','walk2'].filter(i=>st.urls[i]):[];if(fr.length===1)fr.push('idle');if(!fr.length)fr=['idle'];
+  const L=$('#stage').clientWidth-210,from=parseFloat(walker.style.left)||50,to=from>L/2?10:L,dir=to>from?1:-1;
+  const right=$('#faces').value==='left'?dir>0:dir<0;img.classList.toggle('flip',right);pet.className='bob';
+  const t0=performance.now(),dur=Math.abs(to-from)/70*1000;let n=0,last=0;
+  await new Promise(res=>{(function step(t){const p=Math.min(1,(t-t0)/dur);walker.style.left=(from+(to-from)*p)+'px';
+   if(t-last>260){last=t;show(fr[n++%fr.length])}if(p<1)requestAnimationFrame(step);else res()})(t0)});
+  pet.className='';show('idle');img.classList.toggle('flip',false);
+ }
+ busy=false;
+}
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>doAct(b.dataset.a));
+pet.onclick=()=>doAct('poke');
+$('#faces').onchange=()=>{};
+function scheduleBlink(){
+ clearTimeout(scheduleBlink.t);
+ scheduleBlink.t=setTimeout(async()=>{
+  if(!busy&&on('blink')&&st.urls.blink&&st.urls.idle){show('blink');await new Promise(r=>setTimeout(r,130));if(!busy)show('idle')}
+  scheduleBlink();
+ },2200+Math.random()*4200);
+}
+$('#lines').oninput=setSticky;
+
+/* 示例、清空 */
+$('#sample').onclick=()=>{['idle','blink','walk1','walk2','alert'].forEach(i=>load(i,'../samples/'+i+'.png'));$('#f_notify').checked=true;setTimeout(refresh,400)};
+$('#clear').onclick=()=>{st.imgs={};rebuild();msg('')};
+
+/* 打包 */
+const toBlob=c=>new Promise(r=>c.toBlob(r,'image/png'));
+$('#dl').onclick=async()=>{
+ if(!st.urls.idle)return;
+ const z=new JSZip(),f=z.folder('pet-skin'),name=$('#name').value.trim()||'我的桌宠',states={},put=async id=>{f.file(id+'.png',await toBlob(st.blobs[id]));return id+'.png'};
+ states.idle={frames:[await put('idle')]};
+ const opt=async(id,feat)=>on(feat)&&st.blobs[id]?[await put(id)]:null;
+ const b=await opt('blink','blink');states.blink=b&&{frames:b};
+ const w=[];if(on('walk'))for(const i of['walk1','walk2'])if(st.blobs[i])w.push(await put(i));
+ states.walk=w.length?{frames:w,fps:4}:null;
+ const c=await opt('click','click');states.click=c&&{frames:c};
+ const l=await opt('lift','lift');states.lift=l&&{frames:l};
+ const a=await opt('alert','notify');states.alert=a&&{frames:a};
+ const sticky=lines().sticky||[];
+ const cfg={name,version:1,faces:$('#faces').value,size:st.size,
+  features:{blink:on('blink'),walk:on('walk'),click:on('click'),lift:on('lift'),drag:true,notify:on('notify'),sticky:{enabled:on('sticky'),texts:sticky}},states};
+ f.file('pet.json',JSON.stringify(cfg,null,2));
+ f.file('lines.txt','\ufeff'+$('#lines').value.replace(/\r?\n/g,'\r\n'));
+ const blob=await z.generateAsync({type:'blob'});
+ const a2=document.createElement('a');a2.href=URL.createObjectURL(blob);a2.download='pet-skin.zip';a2.click();
+ msg('已生成 pet-skin.zip，请在浏览器的下载列表里查看。','ok');
+};
+refresh();scheduleBlink();
+</script>
+</body>
+</html>
